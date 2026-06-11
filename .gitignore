@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Stray nested folder
+internship Task/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
