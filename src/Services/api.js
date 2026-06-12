@@ -1,4 +1,4 @@
-const API_BASE_URL = 'https://fakestoreapi.com';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 /**
  * Fetches products from the Fake Store API.
@@ -10,6 +10,7 @@ export async function fetchProducts(options = {}) {
   if (!response.ok) {
     throw new Error(`Failed to fetch products: ${response.status} ${response.statusText}`);
   }
+  console.log('Fetched products successfully');
   return response.json();
 }
 
@@ -23,5 +24,6 @@ export async function fetchCategories(options = {}) {
   if (!response.ok) {
     throw new Error(`Failed to fetch categories: ${response.status} ${response.statusText}`);
   }
+  console.log('Fetched categories successfully');
   return response.json();
 }

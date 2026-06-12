@@ -1,43 +1,62 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 /**
- * Custom hook for fetching data from an asynchronous service.
- * @param {Function} fetcherFn - The function that performs the fetch, receiving { signal }.
- * @returns {object} { data, loading, error, refetch }
+ * Generic data-fetching hook with abort support and optional callbacks.
+ *
+ * @param {Function} fetcherFn             - Async fn that receives `{ signal }` and returns data.
+ * @param {object}   [options]
+ * @param {boolean}  [options.enabled=true]     - Set false to skip the automatic initial fetch.
+ * @param {*}        [options.initialData=null] - Value used as `data` before the first fetch.
+ * @param {Function} [options.onSuccess]        - Called with the result on a successful fetch.
+ * @param {Function} [options.onError]          - Called with the error message on failure.
+ *
+ * @returns {{ data, loading, error, refetch }}
  */
-export default function useFetch(fetcherFn) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+
+
+
+export default function useFetch(fetcherFn, {
+  enabled = true,
+  initialData = null,
+  onSuccess,
+  onError,
+} = {}) {
+  const [data, setData] = useState(initialData);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState(null);
 
-  const execute = useCallback(async (signal) => {
+  // Holds the latest AbortController so rapid refetch calls cancel the previous request
+  const abortRef = useRef(null);
+
+  const execute = useCallback(async () => {
+    // Cancel any in-flight request before starting a new one
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
+
     setLoading(true);
     setError(null);
+
     try {
-      const result = await fetcherFn({ signal });
+      const result = await fetcherFn({ signal: abortRef.current.signal });
       setData(result);
+      onSuccess?.(result);
     } catch (err) {
       if (err.name !== 'AbortError') {
-        setError(err.message || 'Something went wrong');
+        const message = err.message || 'Something went wrong';
+        setError(message);
+        onError?.(message);
       }
     } finally {
       setLoading(false);
     }
-  }, [fetcherFn]);
+  }, [fetcherFn, onSuccess, onError]);
 
   useEffect(() => {
-    const abortController = new AbortController();
-    execute(abortController.signal);
+    if (!enabled) return;
+    execute();
+    return () => abortRef.current?.abort();
+  }, [enabled, execute]);
 
-    return () => {
-      abortController.abort();
-    };
-  }, [execute]);
-
-  const refetch = useCallback(() => {
-    const abortController = new AbortController();
-    execute(abortController.signal);
-  }, [execute]);
-
-  return { data, loading, error, refetch };
+  // refetch is just execute — no wrapper needed
+  return { data, loading, error, refetch: execute };
 }

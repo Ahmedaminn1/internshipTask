@@ -40,6 +40,9 @@ function Card({ product }) {
           <div className="card-price">${price.toFixed(2)}</div>
         </div>
       </div>
+
+
+      
       <div className="card-footer">
         <button
           type="button"

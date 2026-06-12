@@ -1,6 +1,7 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import useFetch from '../hooks/useFetch';
-import { fetchProducts, fetchCategories } from '../Services/api';
+import useProductFilters from '../hooks/useProductFilters';
+import { fetchProducts, fetchCategories } from '../services/api';
 import { SkeletonGrid } from '../components/Loader';
 import Filter from '../components/Filter';
 import Card from '../components/Card';
@@ -9,12 +10,7 @@ import Card from '../components/Card';
  * Home page dashboard coordinating data fetching and state orchestration.
  */
 export default function Home({ onProductsLoaded }) {
-  // 1. State declarations
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [sortBy, setSortBy] = useState('default');
-
-  // 2. Fetch products and categories
+  // 1. Fetch products and categories
   const {
     data: products,
     loading: loadingProducts,
@@ -26,7 +22,19 @@ export default function Home({ onProductsLoaded }) {
     data: categories,
     loading: loadingCategories,
     error: errorCategories
-  } = useFetch(fetchCategories);
+  } = useFetch(fetchCategories, { initialData: [] });
+
+  // 2. Filter and Sort logic (extracted to custom hook)
+  const {
+    searchQuery,
+    setSearchQuery,
+    selectedCategory,
+    setSelectedCategory,
+    sortBy,
+    setSortBy,
+    filteredAndSortedProducts,
+    handleResetFilters,
+  } = useProductFilters(products);
 
   // Notify parent App component of product count for Navbar
   useEffect(() => {
@@ -47,36 +55,7 @@ export default function Home({ onProductsLoaded }) {
     }
   }, [selectedCategory]);
 
-  // 3. Filter and Sort logic - optimized with useMemo to prevent unnecessary calculations
-  const filteredAndSortedProducts = useMemo(() => {
-    if (!products) return [];
-
-    return products
-      .filter((product) => {
-        const titleMatch = product.title.toLowerCase().includes(searchQuery.toLowerCase());
-        const descMatch = product.description.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesSearch = titleMatch || descMatch;
-
-        const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory;
-
-        return matchesSearch && matchesCategory;
-      })
-      .sort((a, b) => {
-        if (sortBy === 'price-asc') return a.price - b.price;
-        if (sortBy === 'price-desc') return b.price - a.price;
-        if (sortBy === 'rating-desc') return b.rating.rate - a.rating.rate;
-        return 0; // Default sorting
-      });
-  }, [products, searchQuery, selectedCategory, sortBy]);
-
-  // Reset helper
-  const handleResetFilters = () => {
-    setSearchQuery('');
-    setSelectedCategory('all');
-    setSortBy('default');
-  };
-
-  // 4. Render Layout
+  // 3. Render Layout
   return (
     <main id="main-content" style={{ flexGrow: 1 }}>
       {/* Hero Banner Section */}
@@ -91,7 +70,7 @@ export default function Home({ onProductsLoaded }) {
       <Filter
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        categories={categories || []}
+        categories={categories}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         sortBy={sortBy}

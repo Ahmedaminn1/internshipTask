@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { memo } from 'react';
+
 /**
  * Filter Component for product search, category selection, and sorting.
- * Provides a user-friendly interface for refining product listings.
+ * Wrapped in React.memo to prevent unnecessary re-renders when parent state changes.
  */ 
-export default function Filter({
+const Filter = memo(function Filter({
   searchQuery,
   onSearchChange,
   categories = [],
@@ -48,7 +49,9 @@ export default function Filter({
               type="button"
               className="search-clear-btn"
               id="clear-search-btn"
-              onClick={() => onSearchChange('')}aria-label="Clear search query">
+              onClick={() => onSearchChange('')}
+              aria-label="Clear search query"
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="16"
@@ -67,7 +70,7 @@ export default function Filter({
           )}
         </div>
 
-            {/* Dropdown for sorting options */}
+        {/* Dropdown for sorting options */}
         <select
           className="sort-select"
           id="sort-products-select"
@@ -105,4 +108,6 @@ export default function Filter({
       </div>
     </div>
   );
-}
+});
+
+export default Filter;
